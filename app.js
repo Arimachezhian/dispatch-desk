@@ -186,7 +186,8 @@ const VIEWS = {
   ledger() {
     const o = order(), j = job(), s = shopOf(o), l = j.ledger;
     const top = head('Update dues', esc(s.name), 'editAgain') + '<main>';
-    const pick = `<label class="btn" for="lfile">Take or choose a photo</label><input id="lfile" type="file" accept="image/*" class="hidden-file">
+    const pick = `<input id="lcam" type="file" accept="image/*" capture="environment" class="hidden-file"><label class="btn" for="lcam">Take a photo</label>
+      <input id="lfile" type="file" accept="image/*" class="hidden-file"><label class="btn alt" for="lfile">Choose from gallery</label>
       ${o.shop === 'laxmi' ? '<button class="btn alt" data-a="sample">Try the sample Laxmi page</button>' : ''}<button class="btn alt" data-a="typeDues">Type the figures instead</button>
       <p class="mute" style="margin-top:10px">Prototype: use made-up pages only. The photo is read by an outside AI service and this app does not save it.</p>`;
     const photo = shot ? `<img class="shot" src="${shot}" alt="The notebook page you chose">` : '';
@@ -367,7 +368,7 @@ $app.addEventListener('input', e => {
 });
 $app.addEventListener('change', e => {
   if (e.target.dataset.k) return setVal(e.target.dataset.k, e.target.value);
-  const file = e.target.id === 'lfile' && e.target.files[0];
+  const file = (e.target.id === 'lcam' || e.target.id === 'lfile') && e.target.files[0];
   if (!file) return;
   const reader = new FileReader(); reader.onload = () => readPhoto(reader.result, false); reader.readAsDataURL(file);
 });
