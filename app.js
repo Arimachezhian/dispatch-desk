@@ -320,7 +320,7 @@ function useDues() {
 function render() {
   const open = [...$app.querySelectorAll('details[open]')].map(d => d.id);
   const focus = document.activeElement && document.activeElement.id;
-  $app.innerHTML = `<p class="concept">Concept, made-up data. Not an official Razorpay app.</p>` + VIEWS[S.view]();
+  $app.innerHTML = `<p class="concept">Working prototype · sample data · not an official Razorpay app</p>` + VIEWS[S.view]();
   open.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
   if (focus) { const el = document.getElementById(focus); if (el) el.focus(); }
   save();
