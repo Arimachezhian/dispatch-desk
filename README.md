@@ -9,6 +9,9 @@ All data is synthetic. Payment links and payments are simulated. Not an official
 2. A scorecard rates the shop: value-weighted days past terms on the Dun & Bradstreet PAYDEX scale (60%), promises kept (25%), recent payment (15%). Weights and bands are assumptions.
 3. Limit = average monthly purchase x 2 months x risk band.
 4. The owner edits, approves or stops. Outcomes update the score.
+5. Optional: a photo of the notebook page. AI copies the lines, code does the sums and checks the written total, the owner confirms. Unclear orders and unreadable pages are never guessed.
+
+Use made-up data only: free AI tiers may use inputs to improve their models.
 
 ## Run
 - `npm test` for rules and provider fallback.

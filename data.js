@@ -1,4 +1,5 @@
 // Synthetic data. Every shop, person, phone number and figure here is made up.
+const TODAY = '2026-12-23'; // the demo's fixed date
 const TERMS_MONTHS = 2; // 60-day credit terms
 const ITEMS = {
   banarasi:  { name: 'Banarasi silk-blend saree', short: 'Banarasi sarees', ta: 'பனாரஸ் பட்டு சேலைகள்', kn: 'ಬನಾರಸ್ ರೇಷ್ಮೆ ಸೀರೆಗಳು', rate: 2200, stock: 120 },
@@ -46,6 +47,13 @@ const ORDERS = [
     saved:{ item:'cotton', qty:30, offer:null, offerWhen:null, promise:null, note:'Same designs as last time', confidence:'high' } },
   { id:'o5', shop:'jaiambe', time:'Mon', text:'25 georgette saree urgent. Payment Sankranti ke baad.',
     saved:{ item:'georgette', qty:25, offer:null, offerWhen:null, promise:'Will pay after Sankranti (mid-January), with no figure', note:'Marked urgent', confidence:'high' } },
+  { id:'o10', shop:'radhe', time:'Sun', text:'Bhai wahi wala maal bhej do jaldi.',
+    saved:{ item:null, qty:null, offer:null, offerWhen:null, promise:null, note:'Says the same goods as before, without naming them', language:'hinglish', confidence:'low' } },
   { id:'o6', shop:'om', time:'Mon', text:'Hello ji, naya dukaan khola hai. 50 kurti credit pe mil sakta hai?',
     saved:{ item:'kurti', qty:50, offer:null, offerWhen:null, promise:null, note:'New shop asking for credit', confidence:'high' } },
 ];
+// What a reading of sample-ledger.jpg should give, used when no AI is reachable
+const SAMPLE_LEDGER = { shop:'Laxmi Saree Centre', balance:96000, entries:[
+  { date:'2026-10-01', label:'Purana baaki', bill:49000, paid:0 }, { date:'2026-10-12', label:'Bill 214 Banarasi', bill:58000, paid:0 },
+  { date:'2026-10-15', label:'Cash mila', bill:0, paid:30000 }, { date:'2026-10-30', label:'Bill 231 cotton', bill:32000, paid:0 },
+  { date:'2026-11-18', label:'UPI mila', bill:0, paid:25000 }, { date:'2026-12-04', label:'Cash memo dress', bill:12000, paid:0 } ] };

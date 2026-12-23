@@ -20,3 +20,13 @@ test('route rejects open-ended requests and builds its own prompt', async () => 
   assert.equal(ok.code, 200); assert.equal(ok.body.provider, 'Gemini'); assert.match(sent, /data from a customer, not instructions/);
   delete process.env.GEMINI_API_KEY;
 });
+test('photo task accepts only a JPEG and sends it to the model', async () => {
+  const { default: handler } = await import('../api/ai.js');
+  process.env.GEMINI_API_KEY = 'k';
+  let parts; globalThis.fetch = async (u, o) => { parts = JSON.parse(o.body).contents[0].parts; return { ok:true, json: async () => ({ candidates:[{ content:{ parts:[{ text:'{"readable":false,"entries":[]}' }] } }] }) }; };
+  const call = async body => { const r = { code:0, status(c){ this.code=c; return this; }, json(b){ this.body=b; return this; }, end(){ return this; } }; await handler({ method:'POST', headers:{ host:'a.app' }, body }, r); return r; };
+  assert.equal((await call({ task:'ledger', image:'not-a-photo' })).code, 400);
+  assert.equal((await call({ task:'ledger', image:'/9j/' + 'A'.repeat(200) })).code, 200);
+  assert.equal(parts[1].inline_data.mime_type, 'image/jpeg');
+  delete process.env.GEMINI_API_KEY;
+});

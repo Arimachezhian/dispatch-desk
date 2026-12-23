@@ -89,3 +89,12 @@ summary{cursor:pointer;font-weight:600;padding:2px 0}
   #app>main{flex:1 0 auto}
   .toast{bottom:96px}
 }
+
+.hidden-file{position:absolute;width:1px;height:1px;opacity:0}
+.hidden-file:focus-visible+*{outline:3px solid #ffb100}
+label.btn{cursor:pointer;display:flex;align-items:center;justify-content:center}
+.shot{display:block;max-width:100%;max-height:230px;margin:0 auto 10px;border-radius:10px;border:1px solid var(--line)}
+.lines{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}
+.lines td{padding:5px 0;border-bottom:1px solid var(--line)}
+.lines td:first-child{width:44px;color:var(--mute)}
+.lines td:last-child{text-align:right;font-weight:600;white-space:nowrap}

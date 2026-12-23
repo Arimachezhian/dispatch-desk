@@ -78,3 +78,21 @@ function recommend(shop, item, qty, offer) {
 }
 function exposure(shop, item, pieces, ask) { return shop.due - ask + pieces * item.rate; }
 function maxAsk(shop, item, pieces) { return shop.due + pieces * item.rate; }
+
+// Notebook page: the AI copies the lines, code does the sums
+function ledgerFigures(page, today = TODAY) {
+  const age = d => d ? Math.round((Date.parse(today) - Date.parse(d)) / 86400000) : Infinity;
+  const lines = [...page.entries].sort((a, b) => age(b.date) - age(a.date));
+  const billed = lines.reduce((a, l) => a + l.bill, 0), paid = lines.reduce((a, l) => a + l.paid, 0);
+  const computed = billed - paid, total = page.balance ?? Math.max(0, computed);
+  // bills inside the credit period are not late yet
+  const recent = lines.filter(l => age(l.date) <= TERMS_MONTHS * 30).reduce((a, l) => a + l.bill, 0);
+  // payments clear the oldest bills first
+  let left = paid, oldestDays = null;
+  for (const l of lines) {
+    const used = Math.min(left, l.bill); left -= used;
+    if (l.bill > used && l.date) { oldestDays = age(l.date); break; }
+  }
+  const check = page.balance === null || !lines.length ? 'unchecked' : computed === page.balance ? 'match' : 'mismatch';
+  return { total, computed, check, overdue: lines.length ? Math.max(0, total - recent) : null, oldestDays };
+}

@@ -5,10 +5,10 @@ AI.ready = (async () => {
 })();
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 async function claudeSample() { try { await withTimeout(AI.ready, 2500); } catch (e) {} return AI.sample; }
-async function server(body) {
+async function server(body, ms = 25000) {
   if (window.claude || !location.protocol.startsWith('http')) return null;
   try {
-    const res = await withTimeout(fetch('/api/ai', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) }), 25000);
+    const res = await withTimeout(fetch('/api/ai', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) }), ms);
     return res.ok ? await res.json() : null;
   } catch (e) { return null; }
 }
@@ -27,13 +27,15 @@ function basicRead(text) {
   const rest = m ? t.replace(m[0], ' ') : t;
   const qty = (rest.match(/\d{1,4}/) || [])[0];
   const item = /banarasi|silk|பனாரஸ்|ಬನಾರಸ್/.test(t) ? 'banarasi' : /cotton|காட்டன்|ಕಾಟನ್/.test(t) ? 'cotton' : /georgette|ஜார்ஜெட்|ಜಾರ್ಜೆಟ್/.test(t) ? 'georgette' : /dress|material|suit|மெட்டீரியல்|ಮೆಟೀರಿಯಲ್/.test(t) ? 'dress' : /kurt|குர்த்தி|ಕುರ್ತಿ/.test(t) ? 'kurti' : null;
-  return { item: item || 'cotton', qty: qty ? +qty : 10, offer, offerWhen: null, promise: null, note: 'Basic keyword reading. Check item, quantity and offer.', language: guessLanguage(text), english: null, confidence: 'low' };
+  return { item, qty: qty ? +qty : null, offer, offerWhen: null, promise: null, note: 'Basic keyword reading. Check item, quantity and offer.', language: guessLanguage(text), english: null, confidence: 'low' };
 }
 function cleanRead(r) {
-  if (!r || !ITEMS[r.item] || !Number.isInteger(r.qty) || r.qty < 1 || r.qty > 5000) return null;
+  if (!r || typeof r !== 'object' || !('item' in r || 'qty' in r)) return null;
+  // A missing item or quantity stays missing. The owner fills it in; nothing is guessed.
+  const item = ITEMS[r.item] ? r.item : null, q = Number(r.qty), qty = Number.isInteger(q) && q >= 1 && q <= 5000 ? q : null;
   const offer = Number.isInteger(r.offer) && r.offer > 0 && r.offer <= 10000000 ? r.offer : null;
   const str = v => v ? String(v).slice(0, 160) : null;
-  return { item: r.item, qty: r.qty, offer, offerWhen: offer ? str(r.offerWhen) : null, promise: str(r.promise), note: str(r.note) || '', language: LANGS.includes(r.language) ? r.language : null, english: r.english ? String(r.english).slice(0, 500) : null, confidence: ['high','medium','low'].includes(r.confidence) ? r.confidence : 'medium' };
+  return { item, qty, offer, offerWhen: offer ? str(r.offerWhen) : null, promise: str(r.promise), note: str(r.note) || '', language: LANGS.includes(r.language) ? r.language : null, english: r.english ? String(r.english).slice(0, 500) : null, confidence: ['high','medium','low'].includes(r.confidence) ? r.confidence : 'medium' };
 }
 async function readOrder(text, saved) {
   const sample = await claudeSample();
@@ -93,7 +95,7 @@ function templateMessage(d) {
 // A live draft is used only if it carries the exact numbers the owner approved
 function draftIsSafe(text, d) {
   const flat = text.replace(/,(?=\d)/g, '');
-  const amounts = (flat.match(/(?:₹|Rs\.?)\s*\d+/gi) || []).map(s => +s.replace(/\D/g, ''));
+  const amounts = (flat.match(/(?:₹|Rs\.?)\s*\d+|\d+\s*₹/gi) || []).map(s => +s.replace(/\D/g, ''));
   if (d.ask && !amounts.includes(d.ask)) return false;
   if (amounts.some(a => a !== d.ask)) return false;
   if (d.pieces && !new RegExp(`(^|\\D)${d.pieces}(\\D|$)`).test(flat)) return false;
@@ -111,4 +113,34 @@ async function draftMessage(d) {
   }
   text = String(text).trim();
   return text && draftIsSafe(text, d) ? { text, by } : null;
+}
+
+// ---- A shop's question when the order is unclear
+const CLARIFY = {
+  hinglish: p => `Namaste ${p}, order mil gaya. Kaunsa maal aur kitne piece bhejna hai? Dhanyavaad.`,
+  tamil: p => `வணக்கம் ${p}, ஆர்டர் கிடைத்தது. எந்த சரக்கு, எத்தனை பீஸ் அனுப்ப வேண்டும்? நன்றி.`,
+  kannada: p => `ನಮಸ್ಕಾರ ${p}, ಆರ್ಡರ್ ಸಿಕ್ಕಿದೆ. ಯಾವ ಮಾಲು, ಎಷ್ಟು ಪೀಸ್ ಕಳಿಸಬೇಕು? ಧನ್ಯವಾದ.`,
+  english: p => `Hello ${p}, we got your message. Which item and how many pieces should we send? Thank you.`,
+};
+function clarifyMessage(shop, lang) {
+  return (CLARIFY[lang] || CLARIFY.hinglish)(['tamil','kannada'].includes(lang) && shop.native ? shop.native : shop.person);
+}
+
+// ---- Notebook page
+const rupees = v => Number.isInteger(v) && v >= 0 && v <= 100000000;
+// Anything doubtful makes the whole page unreadable, so no half-read figure reaches the sums
+function cleanLedger(r) {
+  if (!r || r.readable === false || !Array.isArray(r.entries) || r.entries.length > 80) return null;
+  if (!r.entries.every(e => e && rupees(e.bill || 0) && rupees(e.paid || 0))) return null;
+  if (r.balance != null && !rupees(r.balance)) return null;
+  const entries = r.entries.map(e => ({ date: /^\d{4}-\d\d-\d\d$/.test(e.date) && !isNaN(Date.parse(e.date)) ? e.date : null,
+    label: String(e.label || '').slice(0, 60), bill: e.bill || 0, paid: e.paid || 0 }));
+  if (r.balance == null && !entries.some(e => e.bill)) return null;
+  return { shop: r.shop ? String(r.shop).slice(0, 80) : null, balance: r.balance ?? null, entries };
+}
+async function readLedger(image) {
+  const res = await server({ task:'ledger', image }, 40000);
+  if (!res) return { status:'unavailable' };
+  const page = cleanLedger(res.data);
+  return page ? { status:'ok', page, source: res.provider } : { status:'unreadable' };
 }
