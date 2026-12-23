@@ -1,0 +1,1 @@
+{ "name": "dispatch-desk", "private": true, "type": "module", "scripts": { "test": "node --test tests/*.test.js", "eval": "node tests/eval.js" } }
