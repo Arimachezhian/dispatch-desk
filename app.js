@@ -186,8 +186,7 @@ const VIEWS = {
   ledger() {
     const o = order(), j = job(), s = shopOf(o), l = j.ledger;
     const top = head('Update dues', esc(s.name), 'editAgain') + '<main>';
-    const pick = `<input id="lcam" type="file" accept="image/*" capture="environment" class="hidden-file"><label class="btn" for="lcam">Take a photo</label>
-      <input id="lfile" type="file" accept="image/*" class="hidden-file"><label class="btn alt" for="lfile">Choose from gallery</label>
+    const pick = `<input id="lfile" type="file" accept="image/*" class="hidden-file"><label class="btn" for="lfile">Choose from gallery</label>
       ${o.shop === 'laxmi' ? '<button class="btn alt" data-a="sample">Try the sample Laxmi page</button>' : ''}<button class="btn alt" data-a="typeDues">Type the figures instead</button>
       <p class="mute" style="margin-top:10px">Prototype: use made-up pages only. The photo is read by an outside AI service and this app does not save it.</p>`;
     const photo = shot ? `<img class="shot" src="${shot}" alt="The notebook page you chose">` : '';
@@ -200,7 +199,7 @@ const VIEWS = {
     if (l.step === 'reading') return top + photo + '<p class="card" role="status">Reading the page…</p></main>';
     if (l.step === 'typing') return top + `<p class="mute">The app has ${inr(s.due)}, of which ${inr(s.overdue)} overdue.</p>` + fields() + '</main>';
     if (l.step === 'unreadable' || l.step === 'unavailable') return top + photo + `<p class="card" role="alert"><b>${l.step === 'unreadable' ? "Couldn't read this page" : "Photo reading isn't available here"}</b><br>
-      ${l.step === 'unreadable' ? 'Nothing has been filled in. Retake it flat in good light, or type the figures.' : 'Nothing has been filled in. Type the figures, or try again on the hosted site.'}</p>${pick}</main>`;
+      ${l.step === 'unreadable' ? 'Nothing has been filled in. Use a clear, flat photo, or type the figures.' : 'Nothing has been filled in. Type the figures, or try again on the hosted site.'}</p>${pick}</main>`;
     if (l.step === 'review') {
       const f = l.figures, other = l.page.shop && !l.page.shop.toLowerCase().includes(s.name.split(' ')[0].toLowerCase());
       const check = f.check === 'match' ? `<span class="tag good">Lines add up to ${inr(f.computed)}</span>` : f.check === 'mismatch'
@@ -210,7 +209,7 @@ const VIEWS = {
         <p class="mute">${l.source === 'saved' ? 'Saved sample reading (no AI reachable)' : `Read by ${esc(l.source)} just now`}</p></div>
         <p>The app has ${inr(s.due)}. Correct anything before using the page.</p>${fields(f.total, f.overdue, 'notebook')}<button class="btn alt" data-a="ledger">Try another photo</button></main>`;
     }
-    return top + `<p class="card">Take a photo of the page or old bill for this shop. You check the figures before anything changes.</p>${pick}</main>`;
+    return top + `<p class="card">Add a photo of the page or old bill for this shop. You check the figures before anything changes.</p>${pick}</main>`;
   },
   send() {
     const o = order(), j = job(), s = shopOf(o), item = itemOf(j);
@@ -368,7 +367,7 @@ $app.addEventListener('input', e => {
 });
 $app.addEventListener('change', e => {
   if (e.target.dataset.k) return setVal(e.target.dataset.k, e.target.value);
-  const file = (e.target.id === 'lcam' || e.target.id === 'lfile') && e.target.files[0];
+  const file = e.target.id === 'lfile' && e.target.files[0];
   if (!file) return;
   const reader = new FileReader(); reader.onload = () => readPhoto(reader.result, false); reader.readAsDataURL(file);
 });
