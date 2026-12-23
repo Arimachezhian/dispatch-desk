@@ -1,7 +1,7 @@
 const $app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone = o => JSON.parse(JSON.stringify(o));
-const fresh = () => ({ v:2, view:'home', shops: clone(SHOPS), orders: clone(ORDERS), cur:null, jobs:{}, receipts:[], events:[] });
+const fresh = () => ({ v:3, view:'home', shops: clone(SHOPS), orders: clone(ORDERS), cur:null, jobs:{}, receipts:[], events:[] });
 let S = fresh(), toastTimer;
 
 const order = () => S.orders.find(o => o.id === S.cur);
@@ -9,7 +9,7 @@ const job = () => S.jobs[S.cur];
 const shopOf = o => S.shops[o.shop];
 const itemOf = j => ITEMS[j.read.item];
 const save = () => { try { localStorage.setItem('dd-state', JSON.stringify(S)); } catch (e) {} };
-function go(view) { S.view = view; render(); window.scrollTo(0, 0); }
+function go(view) { S.view = view; render(); window.scrollTo(0, 0); $app.scrollTop = 0; }
 
 const I = {
   back:'<path d="M19 12H5M11 18l-6-6 6-6"/>', qr:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20h1"/>',
@@ -36,7 +36,7 @@ function decide(j, o) {
 }
 const edited = j => j.pieces !== j.rec.pieces || j.ask !== j.rec.ask;
 const fromOffer = j => j.rec.usedOffer && j.ask === j.rec.ask;
-const details = (j, o) => ({ shop: shopOf(o), item: itemOf(j), pieces: j.pieces, ask: j.ask, qty: j.read.qty, fromOffer: fromOffer(j), when: j.read.offerWhen });
+const details = (j, o) => ({ shop: shopOf(o), item: itemOf(j), pieces: j.pieces, ask: j.ask, qty: j.read.qty, fromOffer: fromOffer(j), when: j.read.offerWhen, lang: j.read.language });
 function record(event) {
   const o = order(), j = job(), s = shopOf(o), r = j.rec;
   S.events.unshift({ shop: o.shop, event, pieces: j.pieces, ask: j.ask });
@@ -125,7 +125,7 @@ const VIEWS = {
   },
   paste() {
     return head('Add an order', 'Paste what the shop sent', 'desk') + `<main><h2><label for="pshop">Shop</label></h2><select id="pshop">${Object.entries(S.shops).map(([k,s])=>`<option value="${k}">${esc(s.name)}</option>`).join('')}</select>
-      <h2><label for="ptext">Message</label></h2><textarea id="ptext" rows="4" maxlength="500" placeholder="Bhai 30 cotton saree bhej do, kal 10 hazaar bhejta hoon"></textarea>
+      <h2><label for="ptext">Message</label></h2><textarea id="ptext" rows="4" maxlength="500" placeholder="Hinglish, Tamil, Kannada or English. For example: Bhai 30 cotton saree bhej do"></textarea>
       <button class="btn" data-a="addPaste">Read this order</button></main>`;
   },
   order() {
@@ -133,6 +133,7 @@ const VIEWS = {
     let h = head(esc(s.name), `${s.town} · buying since ${s.since}`, 'desk') + `<main><div class="bubble">${esc(o.text)}</div>`;
     if (j.stage === 'reading') return h + `<p class="card" role="status">Reading the message…</p></main>`;
     const item = itemOf(j), r = j.rec, sc = r.score;
+    if (j.read.english && j.read.language !== 'english') h += `<p class="meaning"><b>In English:</b> ${esc(j.read.english)}</p>`;
     h += `<div class="card"><div class="row"><b>${j.read.qty} × ${item.name}</b><b>${inr(j.read.qty*item.rate)}</b></div>
       ${j.read.offer ? `<p><span class="tag good">Offers ${inr(j.read.offer)}${j.read.offerWhen ? ' on ' + esc(j.read.offerWhen) : ''}</span></p>` : ''}
       ${j.read.promise ? `<p>Promise: ${esc(j.read.promise)}</p>` : ''}${j.read.note ? `<p class="mute">${esc(j.read.note)}</p>` : ''}
@@ -259,7 +260,7 @@ $app.addEventListener('input', e => { if (e.target.id === 'message') { job().mes
 
 function start(saved) {
   if (!saved) { try { saved = JSON.parse(localStorage.getItem('dd-state')); } catch (e) {} }
-  if (saved && saved.v === 2) { S = saved; for (const id in S.jobs) if (S.jobs[id].stage === 'reading') delete S.jobs[id]; if (S.cur && !S.jobs[S.cur] && ['order','send','wait','done','stopped'].includes(S.view)) S.view = 'desk'; }
+  if (saved && saved.v === 3) { S = saved; for (const id in S.jobs) if (S.jobs[id].stage === 'reading') delete S.jobs[id]; if (S.cur && !S.jobs[S.cur] && ['order','send','wait','done','stopped'].includes(S.view)) S.view = 'desk'; }
   render();
 }
 window.claude?.hot?.snapshot?.(() => S);

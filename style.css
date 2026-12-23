@@ -72,3 +72,20 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px}dd{text-align:right;
 summary{cursor:pointer;font-weight:600;padding:2px 0}
 .toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:13px;border-radius:8px;padding:8px 14px;white-space:nowrap}
 .qr{width:84px;height:84px;border-radius:8px;border:6px solid var(--tint);background:repeating-conic-gradient(var(--ink) 0 25%,#fff 0 50%) 0 0/14px 14px;flex:none}
+
+.meaning{font-size:13px;color:var(--mute);margin:-2px 0 10px;padding:0 4px}
+.status{display:none}
+/* Phone outline on laptop and tablet. A real phone gets the app full screen. */
+@media (min-width:560px){
+  body{height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .phone{width:414px;height:min(880px,calc(100vh - 24px));height:min(880px,calc(100dvh - 24px));display:flex;flex-direction:column;background:#fff;border:11px solid #15171c;border-radius:52px;overflow:hidden;box-shadow:0 0 0 2px #565b66,0 24px 60px rgba(20,22,28,.3)}
+  .status{display:flex;flex:none;align-items:center;justify-content:space-between;height:38px;padding:0 26px;font-size:13px;font-weight:600;background:#fff}
+  .status i{width:96px;height:26px;border-radius:20px;background:#15171c}
+  .signal{display:flex;align-items:flex-end;gap:2px}
+  .signal b{width:3px;height:6px;border-radius:1px;background:var(--ink)}.signal b:nth-child(2){height:8px}.signal b:nth-child(3){height:10px}
+  .signal em{width:20px;height:10px;margin-left:5px;border-radius:3px;background:var(--ink);border:1px solid var(--ink)}
+  #app{flex:1;min-height:0;width:100%;max-width:none;overflow-y:auto;scrollbar-width:none}
+  #app>*{flex-shrink:0}
+  #app>main{flex:1 0 auto}
+  .toast{bottom:96px}
+}

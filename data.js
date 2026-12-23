@@ -1,11 +1,11 @@
 // Synthetic data. Every shop, person, phone number and figure here is made up.
 const TERMS_MONTHS = 2; // 60-day credit terms
 const ITEMS = {
-  banarasi:  { name: 'Banarasi silk-blend saree', short: 'Banarasi sarees', rate: 2200, stock: 120 },
-  cotton:    { name: 'Printed cotton saree', short: 'cotton sarees', rate: 650, stock: 400 },
-  dress:     { name: 'Dress material set', short: 'dress sets', rate: 950, stock: 200 },
-  kurti:     { name: 'Rayon kurti', short: 'kurtis', rate: 420, stock: 600 },
-  georgette: { name: 'Georgette saree', short: 'georgette sarees', rate: 1100, stock: 150 },
+  banarasi:  { name: 'Banarasi silk-blend saree', short: 'Banarasi sarees', ta: 'பனாரஸ் பட்டு சேலைகள்', kn: 'ಬನಾರಸ್ ರೇಷ್ಮೆ ಸೀರೆಗಳು', rate: 2200, stock: 120 },
+  cotton:    { name: 'Printed cotton saree', short: 'cotton sarees', ta: 'காட்டன் சேலைகள்', kn: 'ಕಾಟನ್ ಸೀರೆಗಳು', rate: 650, stock: 400 },
+  dress:     { name: 'Dress material set', short: 'dress sets', ta: 'சுடிதார் மெட்டீரியல் செட்', kn: 'ಡ್ರೆಸ್ ಮೆಟೀರಿಯಲ್ ಸೆಟ್', rate: 950, stock: 200 },
+  kurti:     { name: 'Rayon kurti', short: 'kurtis', ta: 'குர்த்திகள்', kn: 'ಕುರ್ತಿಗಳು', rate: 420, stock: 600 },
+  georgette: { name: 'Georgette saree', short: 'georgette sarees', ta: 'ஜார்ஜெட் சேலைகள்', kn: 'ಜಾರ್ಜೆಟ್ ಸೀರೆಗಳು', rate: 1100, stock: 150 },
 };
 // invoices = [amount, days paid beyond terms]; monthly = average monthly purchase; payments = recent receipts
 const SHOPS = {
@@ -19,6 +19,12 @@ const SHOPS = {
     invoices:[[45000,0],[40000,3],[50000,2]], payments:[30000,42000,25000,36000,30000,28000], promisesMade:3, promisesKept:3 },
   jaiambe: { name:'Jai Ambe Cloth Store', town:'Vyara', person:'Dinesh bhai', since:2021, due:135000, overdue:135000, oldestDays:140, lastPaidDays:96, monthly:55000,
     invoices:[[55000,70],[50000,85],[60000,72]], payments:[25000,30000,20000,25000], promisesMade:4, promisesKept:1 },
+  murugan: { name:'Sri Murugan Silks', town:'Erode', person:'Senthil anna', native:'செந்தில் அண்ணா', since:2022, due:48000, overdue:30000, oldestDays:35, lastPaidDays:15, monthly:40000,
+    invoices:[[30000,18],[35000,25],[25000,20]], payments:[20000,22000,18000,20000], promisesMade:4, promisesKept:3 },
+  basava: { name:'Basaveshwara Textiles', town:'Hubballi', person:'Manjunath anna', native:'ಮಂಜುನಾಥ್ ಅಣ್ಣಾ', since:2023, due:26000, overdue:8000, oldestDays:20, lastPaidDays:9, monthly:30000,
+    invoices:[[30000,3],[28000,7]], payments:[18000,20000,15000], promisesMade:2, promisesKept:2 },
+  meenakshi: { name:'Meenakshi Fashions', town:'Bengaluru', person:'Priya', since:2021, due:55000, overdue:35000, oldestDays:58, lastPaidDays:28, monthly:44000,
+    invoices:[[40000,35],[30000,40]], payments:[20000,18000,20000,16000], promisesMade:4, promisesKept:2 },
   om: { name:'Om Collection', town:'Ankleshwar', person:'Sanjay bhai', since:2026, due:0, overdue:0, oldestDays:0, lastPaidDays:null, monthly:0,
     invoices:[], payments:[], promisesMade:0, promisesKept:0 },
 };
@@ -26,6 +32,12 @@ const SHOPS = {
 const ORDERS = [
   { id:'o1', shop:'laxmi', time:'10:12', text:'Rakesh bhai, 40 piece Banarasi silk bhej do jaldi, shaadi season hai. Friday ko 25 hazaar bhej dunga purane hisaab mein.',
     saved:{ item:'banarasi', qty:40, offer:25000, offerWhen:'Friday', promise:null, note:'Wedding season, wants it quickly', confidence:'high' } },
+  { id:'o7', shop:'murugan', time:'10:05', text:'அண்ணா, 50 காட்டன் சேலை அனுப்புங்க. திங்கட்கிழமை 20 ஆயிரம் அனுப்பறேன்.',
+    saved:{ item:'cotton', qty:50, offer:20000, offerWhen:'Monday', promise:null, note:'', language:'tamil', english:'Anna, send 50 cotton sarees. I will send ₹20,000 on Monday.', confidence:'high' } },
+  { id:'o8', shop:'basava', time:'09:58', text:'ಅಣ್ಣಾ, 40 ಕುರ್ತಿ ಬೇಕು. ಹಬ್ಬದ ಸೀಸನ್, ಬೇಗ ಕಳಿಸಿ.',
+    saved:{ item:'kurti', qty:40, offer:null, offerWhen:null, promise:null, note:'Festival season, wants it soon', language:'kannada', english:'Anna, I need 40 kurtis. It is festival season, please send soon.', confidence:'high' } },
+  { id:'o9', shop:'meenakshi', time:'09:51', text:'Hi, please send 30 georgette sarees this week. I will transfer Rs 15,000 by Saturday.',
+    saved:{ item:'georgette', qty:30, offer:15000, offerWhen:'Saturday', promise:null, note:'Wants it this week', language:'english', confidence:'high' } },
   { id:'o2', shop:'radhe', time:'09:47', text:'80 kurti chahiye, mix size. Kal tak nikal sakte ho?',
     saved:{ item:'kurti', qty:80, offer:null, offerWhen:null, promise:null, note:'Mixed sizes, wants dispatch by tomorrow', confidence:'high' } },
   { id:'o3', shop:'gayatri', time:'Yesterday', text:'Bhai 60 dress material set bhejna. Paisa ka tension mat lo, is baar 100% clear karunga.',

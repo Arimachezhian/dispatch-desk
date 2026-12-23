@@ -38,7 +38,8 @@ export async function ask(prompt, json) {
 }
 
 const int = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
-const word = v => typeof v === 'string' && /^[\p{L} .]{1,40}$/u.test(v);
+const word = v => typeof v === 'string' && /^[\p{L}\p{M}\p{N} .]{1,40}$/u.test(v);
+const LANGS = ['hinglish', 'tamil', 'kannada', 'english'];
 export default async function handler(req, res) {
   if (req.method === 'GET') return res.status(200).json({ configured: PROVIDERS.filter(p => keysFor(p).length).map(p => p.name) });
   if (req.method !== 'POST') return res.status(405).end();
@@ -47,7 +48,7 @@ export default async function handler(req, res) {
   const { task, text, facts: f } = req.body || {};
   let out;
   if (task === 'read' && typeof text === 'string' && text.length > 0 && text.length <= 500) out = await ask(globalThis.PROMPTS.readPrompt(text), true);
-  else if (task === 'draft' && f && word(f.person) && word(f.item) && int(f.qty, 5000) && int(f.pieces, 5000) && int(f.ask, 1e8) && (f.when == null || word(f.when)))
+  else if (task === 'draft' && f && word(f.person) && word(f.item) && int(f.qty, 5000) && int(f.pieces, 5000) && int(f.ask, 1e8) && (f.when == null || word(f.when)) && (f.lang == null || LANGS.includes(f.lang)))
     out = await ask(globalThis.PROMPTS.draftPrompt({ ...f, fromOffer: !!f.fromOffer }), false);
   else return res.status(400).json({ error:'bad request' });
   return out ? res.status(200).json(out) : res.status(503).json({ error:'no provider answered' });
