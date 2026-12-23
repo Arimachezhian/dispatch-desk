@@ -11,6 +11,8 @@ All data is synthetic. Payment links and payments are simulated. Not an official
 4. The owner edits, approves or stops. Outcomes update the score.
 5. Optional: a photo of the notebook page. AI copies the lines, code does the sums and checks the written total, the owner confirms. Unclear orders and unreadable pages are never guessed.
 
+Balance changes need a reason, are marked "Added by you" and can be undone. Only payment-link payments are marked verified (simulated). The history stays on the device.
+
 Use made-up data only: free AI tiers may use inputs to improve their models.
 
 ## Run

@@ -96,3 +96,21 @@ function ledgerFigures(page, today = TODAY) {
   const check = page.balance === null || !lines.length ? 'unchecked' : computed === page.balance ? 'match' : 'mismatch';
   return { total, computed, check, overdue: lines.length ? Math.max(0, total - recent) : null, oldestDays };
 }
+
+// Balance history: payments through the link are verified, everything the owner enters is marked as his
+const DUE_REASONS = { cash:'Cash or UPI received', return:'Goods returned', discount:'Discount or settlement',
+  outside:'Goods sent outside the app', bounce:'Cheque bounced', notebook:'As per my notebook', fix:'Correcting a wrong figure' };
+const liveLog = shop => (shop.log || []).filter(e => !e.undone);
+function logDues(shop, by, reason, from, extra = {}) { (shop.log ||= []).push({ by, reason, from, to: shop.due, ...extra }); }
+function adjustDues(shop, { total, overdue, oldestDays, reason, via }) {
+  const before = { due: shop.due, overdue: shop.overdue, oldestDays: shop.oldestDays, lastPaidDays: shop.lastPaidDays };
+  // only money actually received counts as recent payment behaviour
+  if (reason === 'cash' && total < shop.due) shop.lastPaidDays = 0;
+  Object.assign(shop, { due: total, overdue, oldestDays });
+  logDues(shop, 'owner', DUE_REASONS[reason], before.due, { via, before });
+}
+const ownEntries = shop => liveLog(shop).filter(e => e.by === 'owner');
+const ownPart = shop => ownEntries(shop).reduce((a, e) => a + e.to - e.from, 0);
+// only the latest change can be undone, and only if the owner made it
+const undoable = shop => { const last = liveLog(shop).pop(); return last && last.by === 'owner' ? last : null; };
+function undoDues(shop) { const e = undoable(shop); if (e) { Object.assign(shop, e.before); e.undone = true; } return !!e; }

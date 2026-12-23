@@ -98,3 +98,8 @@ label.btn{cursor:pointer;display:flex;align-items:center;justify-content:center}
 .lines td{padding:5px 0;border-bottom:1px solid var(--line)}
 .lines td:first-child{width:44px;color:var(--mute)}
 .lines td:last-child{text-align:right;font-weight:600;white-space:nowrap}
+
+.change{font-size:18px;font-weight:700;margin:10px 0 2px}
+.hist{list-style:none;padding:0;margin:4px 0 8px}
+.hist li{padding:8px 0;border-bottom:1px solid var(--line)}
+.hist li.undone{opacity:.55;text-decoration:line-through}

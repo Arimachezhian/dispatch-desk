@@ -1,7 +1,7 @@
 const $app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone = o => JSON.parse(JSON.stringify(o));
-const fresh = () => ({ v:4, view:'home', shops: clone(SHOPS), orders: clone(ORDERS), cur:null, jobs:{}, receipts:[], events:[] });
+const fresh = () => ({ v:5, view:'home', shops: clone(SHOPS), orders: clone(ORDERS), cur:null, jobs:{}, receipts:[], events:[] });
 let S = fresh(), toastTimer, shot = null; // the notebook photo is shown, never saved
 
 const order = () => S.orders.find(o => o.id === S.cur);
@@ -61,8 +61,10 @@ function finish() {
   const o = order(), j = job(), s = shopOf(o);
   j.before = snapshot(s); j.missed = false;
   if (j.ask) {
+    const was = s.due;
     s.due -= j.ask; s.overdue = Math.max(0, s.overdue - j.ask); s.payments.push(j.ask); s.lastPaidDays = 0; if (!s.overdue) s.oldestDays = 0;
     if (fromOffer(j)) { s.promisesMade++; s.promisesKept++; }
+    logDues(s, 'verified', 'Paid by payment link', was);
     S.receipts.unshift({ who: s.name, amount: j.ask, link: j.linkId });
     record('paid');
   }
@@ -75,7 +77,8 @@ function missed() {
 }
 function dispatch() {
   const o = order(), j = job(), s = shopOf(o);
-  s.due += j.pieces * itemOf(j).rate; j.dispatched = true; j.after = snapshot(s); record('dispatched'); render();
+  const was = s.due;
+  s.due += j.pieces * itemOf(j).rate; logDues(s, 'app', 'Goods dispatched', was); j.dispatched = true; j.after = snapshot(s); record('dispatched'); render();
 }
 function setVal(key, v) {
   const o = order(), j = job(), s = shopOf(o), item = itemOf(j);
@@ -150,7 +153,7 @@ const VIEWS = {
       r.ask ? `Send ${r.pieces} of ${r.qty}. Collect ${inr(r.ask)} first.` : r.pieces === r.qty ? `Send all ${r.qty}.` : `Send ${r.pieces} of ${r.qty}.`;
     const differs = r.rulesOnly && (r.rulesOnly.ask !== r.ask || r.rulesOnly.pieces !== r.pieces);
     h += `<h2>Suggestion</h2><div class="card"><span class="tag ${r.confidence==='High'?'good':'warn'}">${r.confidence} confidence</span>
-      <p class="answer">${word}</p>${j.dueWas !== undefined ? `<p class="vs">Using your notebook: they owe ${inr(s.due)}. The app had ${inr(j.dueWas)}.</p>` : ''}<ul class="why">${r.reasons.map(x=>`<li>${x}</li>`).join('')}</ul>
+      <p class="answer">${word}</p>${ownNote(s)}<ul class="why">${r.reasons.map(x=>`<li>${x}</li>`).join('')}</ul>
       ${differs ? `<p class="vs">Without reading their offer, fixed rules would send ${r.rulesOnly.pieces} and ask ${inr(r.rulesOnly.ask)}.</p>` : ''}
       ${sc ? `<details id="how"><summary class="mute">How the score works</summary><dl>
         <dt>Pays ${sc.dbt} days past terms (60% weight)</dt><dd>${sc.timing}</dd><dt>Promises kept (25%)</dt><dd>${sc.promises}</dd><dt>Recent payment (15%)</dt><dd>${sc.recency}</dd><dt>Payment score</dt><dd>${sc.total} · ${sc.band}</dd>
@@ -175,21 +178,24 @@ const VIEWS = {
       <details class="card" id="know"><summary>What we know about ${esc(s.name)}</summary><dl>
       <dt>Owes you now</dt><dd>${inr(s.due)}</dd><dt>Of which overdue</dt><dd>${inr(s.overdue)}</dd><dt>Oldest unpaid bill</dt><dd>${s.oldestDays} days</dd>
       <dt>Last payment</dt><dd>${s.lastPaidDays===null?'Never':s.lastPaidDays+' days ago'}</dd><dt>Promises kept</dt><dd>${s.promisesKept} of ${s.promisesMade}</dd>
-      <dt>Recent payments</dt><dd>${s.payments.slice(-5).map(p=>p/1000+'k').join(', ')||'None'}</dd></dl></details>
-      <button class="btn alt" data-a="ledger">Update dues from a notebook photo</button>
+      <dt>Recent payments</dt><dd>${s.payments.slice(-5).map(p=>p/1000+'k').join(', ')||'None'}</dd></dl>${history(s)}</details>
+      <button class="btn alt" data-a="ledger">Update dues: notebook or by hand</button>
       <button class="btn" data-a="approve" ${!j.pieces && !j.ask ? 'disabled':''}>Approve</button><button class="btn alt" data-a="stop">Don't send anything</button></main>`;
     return h;
   },
   ledger() {
     const o = order(), j = job(), s = shopOf(o), l = j.ledger;
-    const top = head('Update from notebook', esc(s.name), 'editAgain') + '<main>';
+    const top = head('Update dues', esc(s.name), 'editAgain') + '<main>';
     const pick = `<label class="btn" for="lfile">Take or choose a photo</label><input id="lfile" type="file" accept="image/*" class="hidden-file">
       ${o.shop === 'laxmi' ? '<button class="btn alt" data-a="sample">Try the sample Laxmi page</button>' : ''}<button class="btn alt" data-a="typeDues">Type the figures instead</button>
       <p class="mute" style="margin-top:10px">Prototype: use made-up pages only. The photo is read by an outside AI service and this app does not save it.</p>`;
     const photo = shot ? `<img class="shot" src="${shot}" alt="The notebook page you chose">` : '';
-    const fields = (total, overdue) => `<label class="mute" for="ltotal">Total they owe (₹)</label><input id="ltotal" class="field" type="number" inputmode="numeric" min="0" value="${total ?? ''}">
+    const fields = (total, overdue, preset) => `<label class="mute" for="ltotal">Total they owe (₹)</label><input id="ltotal" class="field" type="number" inputmode="numeric" min="0" value="${total ?? ''}">
       <label class="mute" for="loverdue">Of which overdue, older than 60 days (₹)</label><input id="loverdue" class="field" type="number" inputmode="numeric" min="0" value="${overdue ?? ''}">
-      <button class="btn" data-a="useDues">Use these figures</button>`;
+      <label class="mute" for="lreason">Why is it changing?</label><select id="lreason"><option value="">Pick a reason</option>${Object.entries(DUE_REASONS).map(([k,v])=>`<option value="${k}" ${k===preset?'selected':''}>${v}</option>`).join('')}</select>
+      <p class="change" id="lchange" role="status">${changeText(s.due, total)}</p>
+      <p class="mute">Saved as <span class="tag warn">Added by you</span>. You can undo it.</p>
+      <button class="btn" data-a="useDues">Confirm change</button>`;
     if (l.step === 'reading') return top + photo + '<p class="card" role="status">Reading the page…</p></main>';
     if (l.step === 'typing') return top + `<p class="mute">The app has ${inr(s.due)}, of which ${inr(s.overdue)} overdue.</p>` + fields() + '</main>';
     if (l.step === 'unreadable' || l.step === 'unavailable') return top + photo + `<p class="card" role="alert"><b>${l.step === 'unreadable' ? "Couldn't read this page" : "Photo reading isn't available here"}</b><br>
@@ -201,7 +207,7 @@ const VIEWS = {
       return top + photo + (other ? `<p class="card" role="alert"><span class="tag bad">Check the shop</span> This page says “${esc(l.page.shop)}”.</p>` : '') +
         `<div class="card">${check}<table class="lines">${l.page.entries.map(e => `<tr><td>${e.date ? e.date.slice(8) + '/' + e.date.slice(5,7) : '?'}</td><td>${esc(e.label)}</td><td>${e.bill ? inr(e.bill) : '−' + inr(e.paid)}</td></tr>`).join('')}</table>
         <p class="mute">${l.source === 'saved' ? 'Saved sample reading (no AI reachable)' : `Read by ${esc(l.source)} just now`}</p></div>
-        <p>The app has ${inr(s.due)}. Correct anything before using the page.</p>${fields(f.total, f.overdue)}<button class="btn alt" data-a="ledger">Try another photo</button></main>`;
+        <p>The app has ${inr(s.due)}. Correct anything before using the page.</p>${fields(f.total, f.overdue, 'notebook')}<button class="btn alt" data-a="ledger">Try another photo</button></main>`;
     }
     return top + `<p class="card">Take a photo of the page or old bill for this shop. You check the figures before anything changes.</p>${pick}</main>`;
   },
@@ -272,17 +278,43 @@ async function readPhoto(src, sample) {
   if (S.cur !== id || S.jobs[id] !== j || j.ledger?.step !== 'reading') return; // owner moved on
   showLedger(out.status === 'ok' ? 'review' : out.status, out.status === 'ok' ? { page: out.page, source: out.source, figures: ledgerFigures(out.page) } : {});
 }
+const signed = v => (v < 0 ? '−' : '+') + inr(Math.abs(v));
+const changeText = (was, total) => total === undefined || total === null || total === '' ? `Now ${inr(was)}` : `${inr(was)} → ${inr(+total)}${+total === was ? ' (no change)' : ` (${signed(total - was)})`}`;
+function ownNote(s) {
+  if (!ownEntries(s).length) return '';
+  const part = ownPart(s), text = part > 0 ? `${inr(part)} of the ${inr(s.due)} they owe comes from your own entries.`
+    : part < 0 ? `Your own entries lower what they owe by ${inr(-part)}.` : 'You changed how much of the balance is overdue.';
+  return `<p class="vs"><span class="tag warn">Added by you</span> ${text}</p>`;
+}
+function history(s) {
+  const log = s.log || [];
+  if (!log.length) return '';
+  const last = undoable(s);
+  const tag = e => e.by === 'verified' ? '<span class="tag good">Verified</span>' : e.by === 'app' ? '<span class="tag blue">From the app</span>' : '<span class="tag warn">Added by you</span>';
+  return `<p style="margin-top:12px"><b>Balance history</b></p><ul class="hist">${log.slice().reverse().map(e => `<li class="${e.undone ? 'undone' : ''}">
+    <div class="row"><b>${signed(e.to - e.from)}</b>${e.undone ? '<span class="tag">Undone</span>' : tag(e)}</div>
+    <span class="mute">${esc(e.reason)}${e.via ? ' · ' + esc(e.via) : ''} · ${inr(e.from)} → ${inr(e.to)}</span>
+    ${e === last ? '<button class="link" data-a="undoDues">Undo</button>' : ''}</li>`).join('')}</ul>
+    <p class="mute">Only payment-link payments count as verified (simulated here).</p>`;
+}
+// every undecided order from this shop is worked out again
+function redecide(shopId) {
+  S.orders.filter(x => x.shop === shopId).forEach(x => { const k = S.jobs[x.id]; if (k && k.stage === 'order' && k.read) decide(k, x); });
+}
 function useDues() {
   const j = job(), o = order(), s = shopOf(o);
   const num = id => { const v = document.getElementById(id).value.trim(); return v === '' ? null : Math.round(+v); };
-  const total = num('ltotal'), overdue = num('loverdue');
+  const total = num('ltotal'), overdue = num('loverdue'), reason = document.getElementById('lreason').value;
   if (!(total >= 0 && total <= 1e8) || !(overdue >= 0)) return toast('Fill both figures');
   if (overdue > total) return toast('Overdue cannot be more than the total');
-  j.dueWas = s.due; s.due = total; s.overdue = overdue;
-  s.oldestDays = overdue ? j.ledger.figures?.oldestDays ?? s.oldestDays : 0;
-  // every undecided order from this shop is worked out again
-  S.orders.filter(x => x.shop === o.shop).forEach(x => { const k = S.jobs[x.id]; if (k && k.stage === 'order' && k.read) decide(k, x); });
-  j.ledger = null; shot = null; j.stage = 'order'; go('order'); toast('Dues updated. Suggestion recalculated.');
+  const same = total === s.due && overdue === s.overdue;
+  if (!same && !reason) return toast('Pick a reason');
+  if (!same) {
+    const via = j.ledger.step === 'review' ? 'notebook photo' : 'typed';
+    adjustDues(s, { total, overdue, reason, via, oldestDays: overdue ? j.ledger.figures?.oldestDays ?? s.oldestDays : 0 });
+    redecide(o.shop);
+  }
+  j.ledger = null; shot = null; j.stage = 'order'; go('order'); toast(same ? 'Figures match. Nothing changed.' : 'Dues updated. Suggestion recalculated.');
 }
 
 function render() {
@@ -313,6 +345,7 @@ const ACTIONS = {
   sample: () => readPhoto('sample-ledger.jpg', true),
   typeDues: () => { shot = null; showLedger('typing'); },
   useDues,
+  undoDues: () => { const o = order(); if (undoDues(shopOf(o))) { redecide(o.shop); render(); toast('Change undone'); } },
   askShop: () => toast('Simulated: nothing is really sent'),
   fix: () => {
     const o = order(), j = job(), q = Math.round(+document.getElementById('fqty').value);
@@ -329,6 +362,9 @@ const ACTIONS = {
   editAgain: () => { job().stage = 'order'; job().ledger = null; shot = null; go('order'); },
 };
 $app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) ACTIONS[b.dataset.a](b); });
+$app.addEventListener('input', e => {
+  if (e.target.id === 'ltotal') document.getElementById('lchange').textContent = changeText(shopOf(order()).due, e.target.value);
+});
 $app.addEventListener('change', e => {
   if (e.target.dataset.k) return setVal(e.target.dataset.k, e.target.value);
   const file = e.target.id === 'lfile' && e.target.files[0];
@@ -339,7 +375,7 @@ $app.addEventListener('input', e => { if (e.target.id === 'message') { job().mes
 
 function start(saved) {
   if (!saved) { try { saved = JSON.parse(localStorage.getItem('dd-state')); } catch (e) {} }
-  if (saved && saved.v === 4) { S = saved; for (const id in S.jobs) { if (S.jobs[id].stage === 'reading') delete S.jobs[id]; else S.jobs[id].ledger = null; } if (S.view === 'ledger') S.view = 'desk'; if (S.cur && !S.jobs[S.cur] && ['order','send','wait','done','stopped'].includes(S.view)) S.view = 'desk'; }
+  if (saved && saved.v === 5) { S = saved; for (const id in S.jobs) { if (S.jobs[id].stage === 'reading') delete S.jobs[id]; else S.jobs[id].ledger = null; } if (S.view === 'ledger') S.view = 'desk'; if (S.cur && !S.jobs[S.cur] && ['order','send','wait','done','stopped'].includes(S.view)) S.view = 'desk'; }
   render();
 }
 window.claude?.hot?.snapshot?.(() => S);
